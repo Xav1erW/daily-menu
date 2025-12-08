@@ -60,6 +60,7 @@ body {
   /* 1. 定义动画 (对应 theme.extend.animation) */
   /* 语法：--animate-<名称>: <动画参数>; */
   --animate-blob: blob 5s infinite;
+  --animate-blob-slow: blob 8s infinite;
   --animate-fadeIn: fadeIn 0.5s ease-out forwards;
   --animate-slideUp: slideUp 0.5s ease-out forwards;
 
@@ -101,4 +102,12 @@ body {
 
 @utility animation-delay-4000 {
   animation-delay: 4s;
+}
+
+/* 隐藏滚动条（Chrome/Safari/Webkit）*/
+html::-webkit-scrollbar {
+  display: none;
+}
+html {
+  scrollbar-width: none;
 }

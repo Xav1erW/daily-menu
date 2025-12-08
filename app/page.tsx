@@ -12,10 +12,10 @@ export default function Home() {
   const [isSpinning, setIsSpinning] = useState(false);
   const [showFilter, setShowFilter] = useState(false);
   const [showRandomFilter, setShowRandomFilter] = useState(false);
-  
+
   // 获取所有已使用的标签
   const allTags = Array.from(new Set(state.dishes.flatMap(dish => dish.tags)));
-  
+
   // 获取筛选后的菜品数量
   const filteredCount = getFilteredDishes().length;
 
@@ -43,225 +43,242 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
+    <div
+      className="min-h-screen bg-orange-50/50 py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-500"
+      // 1. 【核心优化】使用 CSS Radial Gradient 创建微弱的波点背景，解决背景太空的问题
+      style={{
+        backgroundImage: 'radial-gradient(#fed7aa 1px, transparent 1px)',
+        backgroundSize: '32px 32px'
+      }}
+    >
+      {/* 2. 【核心优化】主容器卡片：将内容包裹在一个有阴影、圆角和模糊效果的白色卡片中 */}
+      <main className="max-w-3xl mx-auto bg-white/60 backdrop-blur-xl rounded-[2rem] shadow-2xl border border-white/60 p-6 sm:p-10 overflow-hidden relative ring-1 ring-white/50">
+
+        {/* 装饰光晕：为了配合毛玻璃，加深一点内部光晕 */}
+        <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-white/40 to-transparent pointer-events-none"></div>
+
         {/* 标题 */}
-        <header className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">今天吃什么？</h1>
-          <p className="text-gray-500">极简记录，快乐随机，拒绝纠结。</p>
+        <header className="text-center mb-10 mt-2 relative z-10">
+          <h1 className="text-4xl sm:text-5xl font-extrabold text-gray-800 mb-3 tracking-tight flex justify-center items-center gap-3">
+            <span>🍱</span> 今天吃什么？
+          </h1>
+          <p className="text-gray-500 font-medium">极简记录 · 快乐随机 · 拒绝纠结</p>
         </header>
 
-        {/* 核心按钮 - 吃什么？ */}
-        <section className="text-center mb-12">
-          {/* 筛选按钮 */}
-          <div className="flex justify-center items-center gap-4 mb-4">
+        {/* 核心交互区 */}
+        <section className="flex flex-col items-center mb-12 relative z-10">
+
+          {/* 筛选开关 */}
+          <div className="mb-6">
             <button
               onClick={() => setShowRandomFilter(!showRandomFilter)}
               disabled={state.dishes.length === 0 || isSpinning}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                state.dishes.length === 0 || isSpinning
-                  ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
+              className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium transition-all ${state.dishes.length === 0 || isSpinning
+                  ? 'bg-gray-100/50 text-gray-400 cursor-not-allowed'
+                  : showRandomFilter
+                    ? 'bg-orange-100/80 text-orange-700 ring-1 ring-orange-200'
+                    : 'bg-white/50 text-gray-500 hover:bg-white/80 shadow-sm'
+                }`}
             >
-              {showRandomFilter ? '关闭筛选' : '筛选条件'}
+              <span className="text-lg">{showRandomFilter ? '🔽' : '⚙️'}</span>
+              {showRandomFilter ? '收起筛选' : '随机范围筛选'}
               {state.selectedTags.length > 0 && (
-                <span className="ml-2 px-2 py-0.5 bg-orange-500 text-white rounded-full text-xs">
+                <span className="bg-orange-500 text-white px-2 py-0.5 rounded-full text-xs font-bold shadow-sm">
                   {state.selectedTags.length}
                 </span>
               )}
             </button>
           </div>
-          
-          {/* 随机按钮 */}
-          <button
-            onClick={handleStartSelection}
-            disabled={state.dishes.length === 0 || isSpinning}
-            className={`px-12 py-6 rounded-full text-2xl font-bold transition-all duration-300 ${
-              state.dishes.length === 0 || isSpinning
-                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                : 'bg-orange-500 text-white hover:bg-orange-600 hover:shadow-xl transform hover:scale-105'
-            } ${
-              isSpinning ? 'animate-pulse' : ''
-            }`}
-          >
-            {isSpinning ? '选择中...' : '吃什么？'}
-          </button>
-          
-          {/* 筛选后的菜品数量 */}
-          {state.dishes.length > 0 && !isSpinning && (
-            <p className="mt-4 text-sm text-gray-500">
-              从 {filteredCount} 个候选菜品中随机选择
-              {filteredCount < state.dishes.length && (
-                <span className="text-orange-500 font-medium ml-1">
-                  (已筛选)
-                </span>
-              )}
-            </p>
-          )}
-          
-          {state.dishes.length === 0 && (
-            <p className="mt-4 text-sm text-gray-500">
-              还没有添加任何菜品，先添加一些菜品吧！
-            </p>
-          )}
-          
-          {/* 筛选面板 - 随机选择用 */}
-          {showRandomFilter && state.dishes.length > 0 && (
-            <div className="mt-6 bg-white rounded-xl p-6 shadow-md max-w-md mx-auto">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">选择筛选标签</h3>
-              <div className="flex flex-wrap gap-2 mb-4">
-                {allTags.map(tag => (
-                  <button
-                    key={tag}
-                    onClick={() => toggleTag(tag)}
-                    className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
-                      state.selectedTags.includes(tag)
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                    }`}
-                  >
-                    {tag}
-                  </button>
-                ))}
-              </div>
-              {state.selectedTags.length > 0 && (
-                <button
-                  onClick={clearTags}
-                  className="text-sm text-gray-500 hover:text-gray-700"
-                >
-                  清除筛选
-                </button>
-              )}
-            </div>
-          )}
-        </section>
 
-        {/* 结果展示卡片 - 弹出式 */}
-        {state.selectedDish && !isSpinning && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-xl p-8 max-w-md w-full mx-auto transform transition-all duration-300 animate-fadeIn">
-              <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">今天就吃这个！</h2>
-              
-              {state.selectedDish.image_url && (
-                <div className="mb-6 rounded-lg overflow-hidden shadow-md">
-                  <img
-                    src={state.selectedDish.image_url}
-                    alt={state.selectedDish.name}
-                    className="w-full h-64 object-cover"
-                  />
-                </div>
-              )}
-              
-              <h3 className="text-4xl font-bold text-orange-500 mb-4 text-center">
-                {state.selectedDish.name}
-              </h3>
-              
-              {state.selectedDish.tags.length > 0 && (
-                <div className="flex flex-wrap justify-center gap-2 mb-8">
-                  {state.selectedDish.tags.map(tag => (
-                    <span
-                      key={tag}
-                      className="px-3 py-1 bg-orange-100 text-orange-800 rounded-full text-sm"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-              
-              <div className="flex gap-4">
-                <button
-                  onClick={() => stopSelection(null)}
-                  className="flex-1 px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
-                >
-                  确认
-                </button>
-                <button
-                  onClick={handleStartSelection}
-                  className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
-                >
-                  再选一次
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+          {/* 随机大按钮 */}
+          <div className="relative group">
+            <div className={`absolute -inset-1 bg-gradient-to-r from-orange-400 to-red-400 rounded-full blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200 ${isSpinning ? 'animate-pulse opacity-60' : ''}`}></div>
 
-        {/* 菜品管理 */}
-        <section className="mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <div className="flex items-center gap-4">
-              <h2 className="text-xl font-semibold text-gray-900">我的菜品库</h2>
-              <button
-                onClick={() => setShowFilter(!showFilter)}
-                className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                  showFilter
-                    ? 'bg-orange-100 text-orange-700'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                }`}
-              >
-                {showFilter ? '关闭筛选' : '筛选'}
-                {state.selectedTags.length > 0 && (
-                  <span className="ml-2 px-2 py-0.5 bg-orange-500 text-white rounded-full text-xs">
-                    {state.selectedTags.length}
-                  </span>
-                )}
-              </button>
-            </div>
             <button
-              onClick={handleAddDish}
-              className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
+              onClick={handleStartSelection}
+              disabled={state.dishes.length === 0 || isSpinning}
+              className={`relative w-48 h-48 rounded-full text-3xl font-black shadow-xl transition-all duration-300 flex flex-col items-center justify-center border-4 border-white/80
+          ${state.dishes.length === 0 || isSpinning
+                  ? 'bg-gray-200/80 text-gray-400 cursor-not-allowed grayscale'
+                  : 'bg-gradient-to-br from-orange-400 to-orange-600 text-white hover:scale-105 active:scale-95'
+                }`}
             >
-              + 添加菜品
+              <span className="text-4xl mb-1">{isSpinning ? '🎲' : '🚀'}</span>
+              <span className="tracking-widest">{isSpinning ? '...' : '开始'}</span>
             </button>
           </div>
-          
-          {/* 筛选面板 - 菜品库用 */}
-          {showFilter && (
-            <div className="bg-white rounded-xl p-6 shadow-md mb-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">选择筛选标签</h3>
-              <div className="flex flex-wrap gap-2 mb-4">
+
+          {/* 状态提示文字 */}
+          <div className="mt-6 text-center h-6">
+            {state.dishes.length === 0 ? (
+              <p className="text-gray-400 text-sm">还没有菜品，快去添加几个吧！👇</p>
+            ) : !isSpinning && (
+              <p className="text-sm text-gray-600 bg-white/40 px-4 py-1 rounded-full inline-block border border-white/50 backdrop-blur-sm">
+                准备从 <span className="font-bold text-gray-800 mx-1">{filteredCount}</span> 个美味中选择
+              </p>
+            )}
+          </div>
+
+          {/* 随机筛选面板 (嵌入式，增加半透明感) */}
+          {showRandomFilter && state.dishes.length > 0 && (
+            <div className="mt-6 w-full bg-white/40 backdrop-blur-md rounded-xl p-6 border border-white/60 animate-fadeIn shadow-inner">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wider">限定标签范围</h3>
+                {state.selectedTags.length > 0 && (
+                  <button onClick={clearTags} className="text-xs text-orange-600 hover:text-orange-800 font-medium">清除全部</button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2 justify-center">
                 {allTags.map(tag => (
                   <button
                     key={tag}
                     onClick={() => toggleTag(tag)}
-                    className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
-                      state.selectedTags.includes(tag)
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                    }`}
+                    className={`px-3 py-1.5 rounded-lg text-sm transition-all shadow-sm border ${state.selectedTags.includes(tag)
+                        ? 'bg-orange-500 text-white border-orange-600 shadow-orange-200'
+                        : 'bg-white/70 text-gray-600 border-white/50 hover:bg-white hover:text-orange-500'
+                      }`}
                   >
                     {tag}
                   </button>
                 ))}
               </div>
-              {state.selectedTags.length > 0 && (
-                <button
-                  onClick={clearTags}
-                  className="text-sm text-gray-500 hover:text-gray-700"
-                >
-                  清除筛选
-                </button>
-              )}
             </div>
           )}
-          
-          {/* 菜品列表 - 显示筛选后的结果 */}
-          <DishList
-            dishes={getFilteredDishes()}
-            onEdit={editDish}
-            onDelete={deleteDish}
-          />
         </section>
-      </div>
 
-      {/* 添加菜品表单 */}
+        <hr className="border-gray-200/50 mb-8" />
+
+        {/* 菜品库管理区 */}
+        <section className="relative z-10">
+          <div className="flex justify-between items-end mb-6">
+            <div>
+              <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                📚 我的菜单
+              </h2>
+              <p className="text-xs text-gray-500 mt-1">管理你的专属美食库</p>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowFilter(!showFilter)}
+                className={`p-2 rounded-lg transition-colors border border-transparent ${showFilter
+                    ? 'bg-orange-100/80 text-orange-600 border-orange-200'
+                    : 'bg-gray-100/50 text-gray-500 hover:bg-gray-100'}`}
+                title="筛选列表"
+              >
+                🔍
+              </button>
+              <button
+                onClick={handleAddDish}
+                className="flex items-center gap-1 px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors shadow-lg hover:shadow-xl text-sm font-medium"
+              >
+                <span>+</span> 添加菜品
+              </button>
+            </div>
+          </div>
+
+          {/* 列表筛选面板 */}
+          {showFilter && (
+            <div className="bg-white/50 backdrop-blur-sm rounded-xl p-4 mb-6 border border-white/60 animate-fadeIn">
+              <div className="flex flex-wrap gap-2">
+                {allTags.map(tag => (
+                  <button
+                    key={tag}
+                    onClick={() => toggleTag(tag)}
+                    className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${state.selectedTags.includes(tag)
+                        ? 'bg-gray-800 text-white'
+                        : 'bg-white text-gray-600 border border-gray-200'
+                      }`}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 菜品列表组件 - 列表背景也调为半透明 */}
+          <div className="bg-white/30 rounded-2xl p-2 min-h-[200px] border border-white/40 shadow-inner">
+            {state.dishes.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-48 text-gray-400">
+                <div className="text-4xl mb-2">🍽️</div>
+                <p>空空如也</p>
+              </div>
+            ) : (
+              <DishList
+                dishes={getFilteredDishes()}
+                onEdit={editDish}
+                onDelete={deleteDish}
+              />
+            )}
+          </div>
+        </section>
+      </main>
+
+      <footer className="text-center mt-12 pb-4 text-gray-400 text-sm relative z-10">
+        <p>© 2025 今天吃什么 · Enjoy your meal 🌮</p>
+      </footer>
+
+      {/* 弹窗部分 (AddDishForm) 保持不变 */}
       {showAddForm && (
         <AddDishForm
           onAdd={addDish}
           onCancel={handleCancelAdd}
         />
+      )}
+
+      {/* 结果展示卡片 - 弹出式 */}
+      {state.selectedDish && !isSpinning && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center p-4 z-50">
+          <div className="bg-white/90 backdrop-blur-xl rounded-3xl p-1 shadow-2xl max-w-sm w-full mx-auto transform transition-all animate-bounce-in ring-1 ring-white/50">
+            <div className="bg-white/50 rounded-[1.4rem] p-6 border border-white/50">
+              {/* ...弹窗内容保持不变... */}
+              <div className="text-center mb-6">
+                <span className="inline-block px-3 py-1 bg-orange-100 text-orange-600 text-xs font-bold rounded-full uppercase tracking-wide">Winner</span>
+                <h2 className="text-2xl font-black text-gray-900 mt-2">就决定是它了！</h2>
+              </div>
+
+              {state.selectedDish.image_url ? (
+                <div className="mb-6 rounded-2xl overflow-hidden shadow-lg border-4 border-white ring-1 ring-gray-100 rotate-1 hover:rotate-0 transition-transform">
+                  <img
+                    src={state.selectedDish.image_url}
+                    alt={state.selectedDish.name}
+                    className="w-full h-48 object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="mb-6 h-32 bg-orange-50/50 rounded-2xl flex items-center justify-center text-6xl border border-orange-100">
+                  🥘
+                </div>
+              )}
+
+              <h3 className="text-3xl font-extrabold text-gray-800 mb-2 text-center">
+                {state.selectedDish.name}
+              </h3>
+
+              <div className="flex justify-center gap-2 mb-8">
+                {state.selectedDish.tags.map(tag => (
+                  <span key={tag} className="text-xs text-gray-500 bg-gray-100/80 px-2 py-1 rounded">#{tag}</span>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => stopSelection(null)}
+                  className="col-span-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold hover:bg-gray-200 transition-colors"
+                >
+                  去吃！
+                </button>
+                <button
+                  onClick={handleStartSelection}
+                  className="col-span-1 py-3 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 shadow-lg shadow-orange-200 transition-colors"
+                >
+                  换一个
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
