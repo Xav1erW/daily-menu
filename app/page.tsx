@@ -7,11 +7,14 @@ import { DishList } from '../components/DishList';
 import { SYSTEM_TAGS } from '../types/dish';
 
 export default function Home() {
-  const { state, addDish, editDish, deleteDish, toggleTag, clearTags, getFilteredDishes, randomSelectDish, startSelection, stopSelection } = useDishContext();
+  const { state, addDish, editDish, deleteDish, toggleTag, clearTags, getFilteredDishes, randomSelectDish, startSelection, stopSelection, toggleDishSelection, clearSelections, batchAddTags, toggleBatchMode, exitBatchMode } = useDishContext();
   const [showAddForm, setShowAddForm] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
   const [showFilter, setShowFilter] = useState(false);
   const [showRandomFilter, setShowRandomFilter] = useState(false);
+  const [showBatchAction, setShowBatchAction] = useState(false);
+  const [batchTags, setBatchTags] = useState<string[]>([]);
+  const [newBatchTag, setNewBatchTag] = useState('');
 
   // 获取所有已使用的标签
   const allTags = Array.from(new Set(state.dishes.flatMap(dish => dish.tags)));
@@ -40,6 +43,27 @@ export default function Home() {
       stopSelection(selected);
       setIsSpinning(false);
     }, 1500);
+  };
+
+  // 批量操作相关函数
+  const handleAddBatchTag = () => {
+    if (newBatchTag.trim() && !batchTags.includes(newBatchTag.trim())) {
+      setBatchTags([...batchTags, newBatchTag.trim()]);
+      setNewBatchTag('');
+    }
+  };
+
+  const handleRemoveBatchTag = (tag: string) => {
+    setBatchTags(batchTags.filter(t => t !== tag));
+  };
+
+  const handleBatchAddTags = async () => {
+    if (state.selectedDishIds.length === 0 || batchTags.length === 0) return;
+    
+    await batchAddTags(state.selectedDishIds, batchTags);
+    setShowBatchAction(false);
+    setBatchTags([]);
+    setNewBatchTag('');
   };
 
   return (
@@ -150,10 +174,46 @@ export default function Home() {
 
         {/* 菜品库管理区 */}
         <section className="relative z-10">
+          {/* 批量操作控制栏 - 只在批量模式下显示 */}
+          {state.isBatchMode && (
+            <div className="mb-6 bg-orange-50/80 border border-orange-200 rounded-xl p-4 animate-fadeIn">
+              <div className="flex justify-between items-center mb-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-orange-600 font-semibold">已选择 {state.selectedDishIds.length} 个菜品</span>
+                  <button
+                    onClick={clearSelections}
+                    className="text-orange-500 hover:text-orange-700 text-sm font-medium"
+                  >
+                    取消选择
+                  </button>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setShowBatchAction(true)}
+                    disabled={state.selectedDishIds.length === 0}
+                    className={`flex items-center gap-1 px-3 py-1 rounded-lg transition-colors text-sm font-medium ${state.selectedDishIds.length === 0
+                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                      : 'bg-orange-500 text-white hover:bg-orange-600'}`}
+                  >
+                    <span>+</span> 添加属性
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          
           <div className="flex justify-between items-end mb-6">
             <div>
               <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
                 📚 我的菜单
+                <button
+                  onClick={toggleBatchMode}
+                  className={`ml-2 px-3 py-1 text-sm rounded-full transition-all ${state.isBatchMode
+                    ? 'bg-orange-500 text-white font-semibold'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                >
+                  {state.isBatchMode ? '退出多选' : '多选'}
+                </button>
               </h2>
               <p className="text-xs text-gray-500 mt-1">管理你的专属美食库</p>
             </div>
@@ -225,6 +285,84 @@ export default function Home() {
           onAdd={addDish}
           onCancel={handleCancelAdd}
         />
+      )}
+
+      {/* 批量添加属性弹窗 */}
+      {showBatchAction && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center p-4 z-50 animate-fadeIn">
+          <div className="bg-white/90 backdrop-blur-xl rounded-3xl p-1 shadow-2xl max-w-md w-full mx-auto transform transition-all animate-bounce-in ring-1 ring-white/50">
+            <div className="bg-white/50 rounded-[1.4rem] p-6 border border-white/50 animate-fadeIn-up">
+              <div className="text-center mb-6">
+                <h2 className="text-2xl font-black text-gray-900">批量添加属性</h2>
+                <p className="text-gray-500 mt-1">为 {state.selectedDishIds.length} 个选中菜品添加属性</p>
+              </div>
+
+              {/* 添加属性输入框 */}
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-2">添加属性</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newBatchTag}
+                    onChange={(e) => setNewBatchTag(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleAddBatchTag()}
+                    placeholder="输入属性名称"
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                  />
+                  <button
+                    onClick={handleAddBatchTag}
+                    className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
+                  >
+                    添加
+                  </button>
+                </div>
+              </div>
+
+              {/* 已添加的属性列表 */}
+              {batchTags.length > 0 && (
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">即将添加的属性</label>
+                  <div className="flex flex-wrap gap-2">
+                    {batchTags.map(tag => (
+                      <span
+                        key={tag}
+                        className="inline-flex items-center gap-1 px-3 py-1 bg-orange-100 text-orange-600 rounded-full text-sm"
+                      >
+                        {tag}
+                        <button
+                          onClick={() => handleRemoveBatchTag(tag)}
+                          className="text-orange-500 hover:text-orange-700"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 操作按钮 */}
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => setShowBatchAction(false)}
+                  className="col-span-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold hover:bg-gray-200 transition-colors"
+                >
+                  取消
+                </button>
+                <button
+                  onClick={handleBatchAddTags}
+                  disabled={batchTags.length === 0}
+                  className={`col-span-1 py-3 rounded-xl font-bold transition-colors ${batchTags.length === 0
+                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'bg-orange-500 text-white hover:bg-orange-600 shadow-lg shadow-orange-200'
+                  }`}
+                >
+                  确认添加
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* 结果展示卡片 - 弹出式 */}

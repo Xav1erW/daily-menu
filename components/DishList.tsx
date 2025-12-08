@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Dish } from '../types/dish';
 import { AddDishForm } from './AddDishForm';
+import { useDishContext } from '../context/DishContext';
 
 interface DishListProps {
   dishes: Dish[];
@@ -12,6 +13,8 @@ interface DishListProps {
 
 export function DishList({ dishes, onEdit, onDelete }: DishListProps) {
   const [editingDish, setEditingDish] = useState<Dish | null>(null);
+  const { state, toggleDishSelection } = useDishContext();
+  const { selectedDishIds } = state;
 
   const handleEdit = (dish: Dish) => {
     setEditingDish(dish);
@@ -39,7 +42,8 @@ export function DishList({ dishes, onEdit, onDelete }: DishListProps) {
           {dishes.map(dish => (
             <div
               key={dish.dish_id}
-              className="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow"
+              className={`bg-white rounded-xl shadow-sm overflow-hidden transition-all hover:shadow-md ${state.isBatchMode ? 'cursor-pointer group' : ''} ${selectedDishIds.includes(dish.dish_id) ? 'ring-2 ring-orange-500 shadow-md' : ''}`}
+              onClick={() => state.isBatchMode && toggleDishSelection(dish.dish_id)}
             >
               {dish.image_url && (
                 <div className="h-48 overflow-hidden bg-gray-100">
@@ -53,7 +57,7 @@ export function DishList({ dishes, onEdit, onDelete }: DishListProps) {
               <div className="p-4">
                 <div className="flex justify-between items-start">
                   <h3 className="text-lg font-semibold text-gray-900">{dish.name}</h3>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                     <button
                       onClick={() => handleEdit(dish)}
                       className="text-blue-500 hover:text-blue-700"

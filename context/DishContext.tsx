@@ -9,6 +9,8 @@ interface DishState {
   selectedTags: string[];
   isSelecting: boolean;
   selectedDish: Dish | null;
+  selectedDishIds: string[];
+  isBatchMode: boolean;
   isLoading: boolean;
   error: string | null;
 }
@@ -23,7 +25,14 @@ type DishAction =
   | { type: 'STOP_SELECTION'; payload: Dish | null }
   | { type: 'SET_DISHES'; payload: Dish[] }
   | { type: 'SET_LOADING'; payload: boolean }
-  | { type: 'SET_ERROR'; payload: string | null };
+  | { type: 'SET_ERROR'; payload: string | null }
+  | { type: 'SELECT_DISH'; payload: string }
+  | { type: 'DESELECT_DISH'; payload: string }
+  | { type: 'TOGGLE_DISH_SELECTION'; payload: string }
+  | { type: 'CLEAR_SELECTIONS' }
+  | { type: 'BATCH_ADD_TAGS'; payload: { dishIds: string[]; tags: string[] } }
+  | { type: 'TOGGLE_BATCH_MODE' }
+  | { type: 'EXIT_BATCH_MODE' };
 
 interface DishContextType {
   state: DishState;
@@ -34,6 +43,11 @@ interface DishContextType {
   clearTags: () => void;
   startSelection: () => void;
   stopSelection: (dish: Dish | null) => void;
+  toggleDishSelection: (dish_id: string) => void;
+  clearSelections: () => void;
+  batchAddTags: (dishIds: string[], tags: string[]) => Promise<void>;
+  toggleBatchMode: () => void;
+  exitBatchMode: () => void;
   getFilteredDishes: () => Dish[];
   randomSelectDish: () => Dish | null;
   refreshDishes: () => Promise<void>;
@@ -44,6 +58,8 @@ const initialState: DishState = {
   selectedTags: [],
   isSelecting: false,
   selectedDish: null,
+  selectedDishIds: [],
+  isBatchMode: false,
   isLoading: false,
   error: null,
 };
@@ -94,6 +110,47 @@ function dishReducer(state: DishState, action: DishAction): DishState {
     
     case 'SET_ERROR':
       return { ...state, error: action.payload, isLoading: false };
+    
+    case 'SELECT_DISH':
+      return { ...state, selectedDishIds: [...state.selectedDishIds, action.payload] };
+    
+    case 'DESELECT_DISH':
+      return { ...state, selectedDishIds: state.selectedDishIds.filter(id => id !== action.payload) };
+    
+    case 'TOGGLE_DISH_SELECTION':
+      const dishId = action.payload;
+      return {
+        ...state,
+        selectedDishIds: state.selectedDishIds.includes(dishId)
+          ? state.selectedDishIds.filter(id => id !== dishId)
+          : [...state.selectedDishIds, dishId]
+      };
+    
+    case 'CLEAR_SELECTIONS':
+      return { ...state, selectedDishIds: [] };
+    
+    case 'BATCH_ADD_TAGS':
+      const { dishIds, tags } = action.payload;
+      const updatedDishes = state.dishes.map(dish => {
+        if (dishIds.includes(dish.dish_id)) {
+          // 只添加不存在的标签
+          const newTags = [...dish.tags];
+          tags.forEach(tag => {
+            if (!newTags.includes(tag)) {
+              newTags.push(tag);
+            }
+          });
+          return { ...dish, tags: newTags };
+        }
+        return dish;
+      });
+      return { ...state, dishes: updatedDishes, error: null };
+    
+    case 'TOGGLE_BATCH_MODE':
+      return { ...state, isBatchMode: !state.isBatchMode };
+    
+    case 'EXIT_BATCH_MODE':
+      return { ...state, isBatchMode: false, selectedDishIds: [] };
     
     default:
       return state;
@@ -265,6 +322,63 @@ export function DishProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'STOP_SELECTION', payload: dish });
   };
 
+  const toggleDishSelection = (dish_id: string) => {
+    dispatch({ type: 'TOGGLE_DISH_SELECTION', payload: dish_id });
+  };
+
+  const clearSelections = () => {
+    dispatch({ type: 'CLEAR_SELECTIONS' });
+  };
+
+  const batchAddTags = async (dishIds: string[], tags: string[]) => {
+    try {
+      // 验证用户登录状态
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('用户未登录');
+      }
+
+      // 批量更新每个菜品
+      for (const dishId of dishIds) {
+        const dish = state.dishes.find(d => d.dish_id === dishId);
+        if (dish) {
+          // 只添加不存在的标签
+          const existingTags = new Set(dish.tags);
+          const newTags = tags.filter(tag => !existingTags.has(tag));
+          
+          if (newTags.length > 0) {
+            const updatedTags = [...dish.tags, ...newTags];
+            const response = await fetch(`/api/dishes/${dishId}`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ ...dish, tags: updatedTags }),
+            });
+            
+            if (!response.ok) {
+              throw new Error('Failed to update dish tags');
+            }
+          }
+        }
+      }
+      
+      // 更新本地状态
+      dispatch({ type: 'BATCH_ADD_TAGS', payload: { dishIds, tags } });
+    } catch (error) {
+      console.error('Error batch adding tags:', error);
+      dispatch({ type: 'SET_ERROR', payload: '批量添加标签失败' });
+    }
+  };
+
+  const toggleBatchMode = () => {
+    dispatch({ type: 'TOGGLE_BATCH_MODE' });
+  };
+
+  const exitBatchMode = () => {
+    dispatch({ type: 'EXIT_BATCH_MODE' });
+  };
+
   const value = {
     state,
     addDish,
@@ -274,6 +388,11 @@ export function DishProvider({ children }: { children: ReactNode }) {
     clearTags,
     startSelection,
     stopSelection,
+    toggleDishSelection,
+    clearSelections,
+    batchAddTags,
+    toggleBatchMode,
+    exitBatchMode,
     getFilteredDishes,
     randomSelectDish,
     refreshDishes,
