@@ -74,7 +74,7 @@ export function AddDishForm({ onAdd, onEdit, initialData, onCancel }: AddDishFor
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="例如：宫保鸡丁"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors text-gray-700"
               required
             />
           </div>
@@ -90,7 +90,7 @@ export function AddDishForm({ onAdd, onEdit, initialData, onCancel }: AddDishFor
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
               placeholder="https://example.com/image.jpg"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors text-gray-700"
             />
           </div>
 
@@ -107,7 +107,7 @@ export function AddDishForm({ onAdd, onEdit, initialData, onCancel }: AddDishFor
                   key={tag}
                   type="button"
                   onClick={() => toggleTag(tag)}
-                  className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
+                  className={`px-3 py-1 rounded-full text-sm font-medium transition-colors text-gray-700 ${
                     selectedTags.includes(tag)
                       ? 'bg-orange-500 text-white'
                       : 'bg-gray-200 text-gray-700 hover:bg-gray-300'

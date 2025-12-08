@@ -68,7 +68,7 @@ export default function Home() {
 
   return (
     <div
-      className="min-h-screen bg-orange-50/50 py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-500"
+      className="min-h-screen bg-orange-50 py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-500 dark:bg-orange-50"
       // 1. 【核心优化】使用 CSS Radial Gradient 创建微弱的波点背景，解决背景太空的问题
       style={{
         backgroundImage: 'radial-gradient(#fed7aa 1px, transparent 1px)',
