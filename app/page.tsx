@@ -229,9 +229,9 @@ export default function Home() {
 
       {/* 结果展示卡片 - 弹出式 */}
       {state.selectedDish && !isSpinning && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center p-4 z-50 animate-fadeIn">
           <div className="bg-white/90 backdrop-blur-xl rounded-3xl p-1 shadow-2xl max-w-sm w-full mx-auto transform transition-all animate-bounce-in ring-1 ring-white/50">
-            <div className="bg-white/50 rounded-[1.4rem] p-6 border border-white/50">
+            <div className="bg-white/50 rounded-[1.4rem] p-6 border border-white/50 animate-fadeIn-up">
               {/* ...弹窗内容保持不变... */}
               <div className="text-center mb-6">
                 <span className="inline-block px-3 py-1 bg-orange-100 text-orange-600 text-xs font-bold rounded-full uppercase tracking-wide">Winner</span>

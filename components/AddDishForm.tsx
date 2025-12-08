@@ -57,8 +57,8 @@ export function AddDishForm({ onAdd, onEdit, initialData, onCancel }: AddDishFor
   };
 
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-bounce-in">
         <div className="bg-orange-500 text-white p-4">
           <h2 className="text-xl font-bold">{isEditMode ? '编辑菜品' : '添加菜品'}</h2>
         </div>
