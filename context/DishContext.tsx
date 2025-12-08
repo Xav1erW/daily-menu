@@ -103,20 +103,32 @@ function dishReducer(state: DishState, action: DishAction): DishState {
 export function DishProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(dishReducer, initialState);
 
-  // 从 Supabase 加载所有菜品
+  // 从 API 加载所有菜品
   const fetchDishes = async () => {
     dispatch({ type: 'SET_LOADING', payload: true });
     try {
-      const { data, error } = await supabase
-        .from('dishes')
-        .select('*')
-        .order('creation_date', { ascending: false });
+      const url = new URL('/api/dishes', window.location.origin);
       
-      if (error) {
-        throw error;
+      // 如果有筛选标签，添加到查询参数
+      if (state.selectedTags.length > 0) {
+        state.selectedTags.forEach(tag => {
+          url.searchParams.append('tags', tag);
+        });
       }
       
-      dispatch({ type: 'SET_DISHES', payload: data as Dish[] });
+      const response = await fetch(url.toString(), {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch dishes');
+      }
+      
+      const dishes = await response.json();
+      dispatch({ type: 'SET_DISHES', payload: dishes as Dish[] });
     } catch (error) {
       console.error('Error fetching dishes:', error);
       dispatch({ type: 'SET_ERROR', payload: '加载菜品失败' });
@@ -151,31 +163,33 @@ export function DishProvider({ children }: { children: ReactNode }) {
 
   const addDish = async (dish: DishFormData) => {
     try {
+      // 验证用户登录状态
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         throw new Error('用户未登录');
       }
       
       const newDish = {
-        user_id: user.id,
         name: dish.name,
         image_url: dish.image_url,
         tags: dish.tags,
         creation_date: new Date().toISOString().split('T')[0],
       };
 
-      const { data, error } = await supabase
-        .from('dishes')
-        .insert(newDish)
-        .select();
+      const response = await fetch('/api/dishes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(newDish),
+      });
       
-      if (error) {
-        throw error;
+      if (!response.ok) {
+        throw new Error('Failed to add dish');
       }
       
-      if (data && data.length > 0) {
-        dispatch({ type: 'ADD_DISH', payload: data[0] as Dish });
-      }
+      const addedDish = await response.json();
+      dispatch({ type: 'ADD_DISH', payload: addedDish as Dish });
     } catch (error) {
       console.error('Error adding dish:', error);
       dispatch({ type: 'SET_ERROR', payload: '添加菜品失败' });
@@ -184,18 +198,22 @@ export function DishProvider({ children }: { children: ReactNode }) {
 
   const editDish = async (dish_id: string, data: DishFormData) => {
     try {
+      // 验证用户登录状态
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         throw new Error('用户未登录');
       }
       
-      const { error } = await supabase
-        .from('dishes')
-        .update(data)
-        .eq('dish_id', dish_id);
+      const response = await fetch(`/api/dishes/${dish_id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
       
-      if (error) {
-        throw error;
+      if (!response.ok) {
+        throw new Error('Failed to edit dish');
       }
       
       dispatch({ type: 'EDIT_DISH', payload: { dish_id, data } });
@@ -207,18 +225,21 @@ export function DishProvider({ children }: { children: ReactNode }) {
 
   const deleteDish = async (dish_id: string) => {
     try {
+      // 验证用户登录状态
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         throw new Error('用户未登录');
       }
       
-      const { error } = await supabase
-        .from('dishes')
-        .delete()
-        .eq('dish_id', dish_id);
+      const response = await fetch(`/api/dishes/${dish_id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
       
-      if (error) {
-        throw error;
+      if (!response.ok) {
+        throw new Error('Failed to delete dish');
       }
       
       dispatch({ type: 'DELETE_DISH', payload: dish_id });
